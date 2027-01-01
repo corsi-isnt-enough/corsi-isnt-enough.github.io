@@ -17,8 +17,6 @@ website:
     right:
       - icon: github
         href: https://github.com/corsi-isnt-enough/nhl-analytics
-      - icon: substack
-        href: https://corsiistenough.substack.com # add once created
 
 format:
   html:

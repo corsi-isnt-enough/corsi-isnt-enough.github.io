@@ -49,6 +49,9 @@ Current projects:
   for PP% and PK%
 - **Sequence-Based Consistency Metrics** — measuring how teams behave across
   a season, not just in aggregate
+- **[A Brief History of NHL Analytics](posts/nhl-analytics-history/index.qmd)** —
+  four generations of metrics, from Corsi to player tracking, and the math behind
+  each one
 
 ---
 
