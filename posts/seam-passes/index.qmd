@@ -1,0 +1,123 @@
+---
+title: "Is the Seam Pass Real? Team Shapes, 13 Million Simulations, and a Humbling"
+date: 2027-01-01
+author: "Buddy Galletti"
+categories: [passing, power-play, tracking-data, simulation, methodology]
+description: "I treated hockey teams as moving shapes and went looking for the seams inside them. One idea held up, one fell apart, and the simulator disagreed with real life."
+image: cross_ice.png
+toc: true
+resources:
+  - pp-simulator.html
+execute:
+  enabled: false
+---
+
+## The Idea
+
+Draw a line from every skater to their two nearest teammates and a team becomes a shape. It stretches on the breakout, tightens in the slot, and folds when someone gets beaten.
+
+Most passes travel along the edges of that shape. A **seam pass** cuts through it. My hunch was that good offenses create more of those openings, good defenses deny them, and that you could measure both.
+
+Here's what happened when I tested it.
+
+## The Data
+
+The NHL tracks every player at all times but doesn't publish full-game positions. Stathletes does, for a small set of anonymized games released through the Big Data Cup ([2026](https://github.com/bigdatacup/Big-Data-Cup-2026), [2025](https://github.com/bigdatacup/Big-Data-Cup-2025)). I used all 13. The tracking comes from broadcast video, so players drift off screen, and I only trusted moments when I could see everyone I needed.
+
+## What Makes a Seam Legit
+
+Nearly every frame contains *some* gap through a team's shape. Most are useless. So a seam only counts if:
+
+1. **It's a seam.** It cuts through the team's own shape, or crosses the middle of the ice in front of the net.
+2. **It's on.** No defender is within 3 feet of the lane, and the pass has at least a 50% chance of connecting.
+3. **It's worth it.** Passing creates more danger than shooting right now.
+
+The value of a pass is three probabilities multiplied together:
+
+$$
+\begin{aligned}
+\text{Threat} = {} & P(\text{connects}) \\
+& \times P(\text{shot gets through}) \\
+& \times P(\text{goal from there})
+\end{aligned}
+$$
+
+Passes across the middle get a bonus on top, which I measure below.
+
+The 3-foot rule comes from the data. Inside that distance, offensive-zone passes connect a bit more than half the time. Beyond it, completion climbs steadily.
+
+![Pass completion by distance from the lane to the nearest defender, and predicted vs. actual completion in games the model had not seen](lane_completion.png){fig-alt="Bar chart of pass completion rising with distance to the nearest defender, next to a calibration line close to the diagonal"}
+
+## What Held Up: Crossing the Middle
+
+Thirteen games don't have enough goals to measure this, so I added older Big Data Cup event data. That makes 51 games, most of them women's hockey, and 302 shots set up by a pass across the middle.
+
+Those shots scored **1.67 times as often** as their location alone predicts (95% interval: 1.31 to 2.09). Shots off other passes got no such boost.
+
+![Goals compared with expectation, by the pass that set up the shot](cross_ice.png){fig-alt="Bar chart: no pass 0.96 times expected, other pass 0.87, pass across the middle 1.67"}
+
+Here's what one looks like in the tracking data, from a real 5-on-4 goal:
+
+![A real power play goal off a pass across the middle](seam_goal.gif){fig-alt="Animation of tracked players on a power play; the puck crosses the slot and is shot into the net"}
+
+This isn't a new discovery. Others have shown it with [different data](https://hockey-graphs.com/2019/08/15/expected-goals-model-with-pre-shot-movement-part-4-variable-importance/). It's good to see it again.
+
+## What Fell Apart: The Shape Itself
+
+My first version of this looked great. When a seam was open, a shot followed within five seconds clearly more often than when only an ordinary good pass was available.
+
+Then I noticed the model was calling a lane "open" when it ran straight through a defender. Once I required real space around the lane, the advantage shrank to almost nothing.
+
+![The seam advantage fades as the definition of "open" gets stricter](reach_test.png){fig-alt="Line chart: shot rates for seams and ordinary passes converge as the required space around the lane grows"}
+
+At 3 feet, shots followed 39% of the time with a legit seam open, 37% with only an ordinary good pass open, and 26% with neither. After adjusting for the danger of the puck carrier's spot, the gap is about 3 points, with a 95% interval from -3 to +9. It could easily be zero.
+
+That test is about how often a shot follows, not how good the shot is. Crossing the middle still makes the shot itself better.
+
+So the honest claim is smaller than the one I wanted to make: **having an open, worthwhile lane matters. I can't show that an open seam leads to more shots than any other good open pass.**
+
+## The Power Play Simulator
+
+If lanes matter, where should players stand to open them? I built a simulator that starts from real 5-on-4 moments, moves a player, and lets the penalty killers react.
+
+The reactions are learned from real ones, and they're more predictable than I expected. The model explains 58% of penalty killers' movement over the next second in games it hadn't seen. A version without the puck (that data doesn't include it) explained 69% on power plays from the 2022 women's Olympic tournament.
+
+Try it. Drag the orange players, and double-click one to give them the puck.
+
+```{=html}
+<iframe src="pp-simulator.html" title="Interactive power play simulator" class="pp-sim" loading="lazy"></iframe>
+<style>.pp-sim{width:100%;height:860px;border:0;border-radius:8px}@media(max-width:800px){.pp-sim{height:1150px}}</style>
+```
+
+Then I ran it 13.7 million times.
+
+![Change in the chance a legit seam is open after moving 8 feet in each direction](simulated_moves.png){fig-alt="Five compass charts, one per power play role, showing which directions open or close seams"}
+
+The winner was the **bumper**, the player in the middle of the slot, sliding away from the puck side. That opened a seam about 8 points more often. When I picked the best move using half the games and scored it on the other half, most of the gain survived.
+
+## Then I Checked Real Plays
+
+They didn't back it up. Across 204 real moments, sliding 8 feet that way changed the chance of an open seam by -3 points, with a 95% interval from about -12 to +8. The simulator had promised +8. Shots weren't clearly more common with the bumper already there, either.
+
+Thirteen million simulations can't fix that. Running more of them removes bad luck, not bad assumptions. My best guess is that real penalty killers hand attackers off to each other, and my model only lets them drift.
+
+## What I'd Take From This
+
+- **Get the puck across the middle.** It's the best-supported result here.
+- **Open lanes matter**, whatever shape they pass through.
+- **Don't change your power play because of my simulator.** Not yet.
+
+## Limits
+
+- Thirteen tracked games, with a few teams supplying many of the power plays. That's too few to rank players or teams.
+- Most of the cross-ice sample is women's hockey. The NHL effect could be larger or smaller.
+- There's no goalie movement, screens, tips, or handedness in the model.
+
+## Standing on Shoulders
+
+- [Radke, Brecht and Radke (Waterloo)](https://cs.uwaterloo.ca/~brecht/papers/passing-linhac-2022.pdf) on passing lanes in NHL tracking data
+- [Ritchie, Harell and Shreeves](https://arxiv.org/pdf/2205.13678) on passing in Olympic power plays
+- [Lanari-Collard](https://jules-collard.github.io/assets/files/OPSO.pdf) on off-puck scoring chances, the closest work to this
+- [Brandes et al.](https://doi.org/10.1038/s44260-025-00047-x) on team shapes in soccer
+
+*Data by Stathletes, used under its public data agreement for non-profit research. Code and notebooks are on [GitHub](https://github.com/corsi-isnt-enough/nhl-analytics).*
